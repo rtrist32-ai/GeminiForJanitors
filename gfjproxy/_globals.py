@@ -99,10 +99,13 @@ else:
 CLOUDFLARED = _env.get("GFJPROXY_CLOUDFLARED")
 
 PRESETS = {}
-for entry in _scandir("presets"):
-    if entry.is_file():
-        with open(f"presets/{entry.name}", encoding="utf-8") as preset:
-            PRESETS[entry.name.split(".")[0]] = preset.read()
+try:
+    for entry in _scandir("presets"):
+        if entry.is_file():
+            with open(f"presets/{entry.name}", encoding="utf-8") as preset:
+                PRESETS[entry.name.split(".")[0]] = preset.read()
+except FileNotFoundError:
+    pass
 
 PROXY_AUTHORS = [
     "@undefinedundefined (@undefined_anon on Discord, vu5eruz on GitHub)",
