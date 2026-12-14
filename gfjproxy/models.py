@@ -31,9 +31,11 @@ class JaiMessage:
         if role := data.get("role"):
             jai_msg.role = role
 
-        if content := data.get("content"):
+if content := data.get("content"):
             if role == "user":
                 jai_msg.commands, jai_msg.content = parse_message(content)
+            elif role == "system":
+                jai_msg.content = content.strip()
             else:
                 jai_msg.content = strip_message(content)
 
