@@ -90,40 +90,50 @@ def gemini_generate_content(
     User paramater is only used for logging. Generation settings must all be passed inside the
     settings parameter."""
 
-    generation_config: dict[str, Any] = {}
+generation_config: dict[str, Any] = {}
+
+    system_parts: list[dict[str, str]] = []
+    contents: list[dict[str, Any]] = []
+
+    for msg in messages:
+        if msg.role == "system":
+            if msg.content:
+                system_parts.append({"text": msg.content})
+            continue
+
+        gemini_role = "user" if msg.role == "user" else "model"
+        if contents and contents[-1]["role"] == gemini_role:
+            contents[-1]["parts"].append({"text": msg.content})
+        else:
+            contents.append(
+                {
+                    "role": gemini_role,
+                    "parts": [{"text": msg.content}],
+                }
+            )
+
+    if not contents:
+        contents.append({"role": "user", "parts": [{"text": "."}]})
+
+    model_lower = model.lower()
+    if model_lower.startswith(("gemini-3", "gemini-4")):
+        generation_config["thinkingConfig"] = {"thinkingLevel": "LOW"}
+    elif model_lower.startswith("gemini-2.5"):
+        generation_config["thinkingConfig"] = {"thinkingBudget": 1024}
 
     gemini_request: dict[str, Any] = {
         "safetySettings": [
-            {
-                "threshold": "BLOCK_NONE",
-                "category": "HARM_CATEGORY_HATE_SPEECH",
-            },
-            {
-                "threshold": "BLOCK_NONE",
-                "category": "HARM_CATEGORY_DANGEROUS_CONTENT",
-            },
-            {
-                "threshold": "BLOCK_NONE",
-                "category": "HARM_CATEGORY_HARASSMENT",
-            },
-            {
-                "threshold": "BLOCK_NONE",
-                "category": "HARM_CATEGORY_SEXUALLY_EXPLICIT",
-            },
-            {
-                "threshold": "BLOCK_NONE",
-                "category": "HARM_CATEGORY_JAILBREAK",
-            },
+            {"threshold": "OFF", "category": "HARM_CATEGORY_HATE_SPEECH"},
+            {"threshold": "OFF", "category": "HARM_CATEGORY_DANGEROUS_CONTENT"},
+            {"threshold": "OFF", "category": "HARM_CATEGORY_HARASSMENT"},
+            {"threshold": "OFF", "category": "HARM_CATEGORY_SEXUALLY_EXPLICIT"},
         ],
         "generationConfig": generation_config,
-        "contents": [
-            {
-                "role": "user" if msg.role == "user" else "model",
-                "parts": [{"text": msg.content}],
-            }
-            for msg in messages
-        ],
+        "contents": contents,
     }
+
+    if system_parts:
+        gemini_request["systemInstruction"] = {"parts": system_parts}
 
     for key, value in (settings or {}).items():
         if key == "temperature":
