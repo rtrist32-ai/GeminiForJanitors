@@ -376,7 +376,7 @@ def handle_chat_message(
         for message in jai_req.messages:
             message.content = message.content.replace(" ", "\u2800")
         user_name = user_name.replace(" ", "\u2800")
-        persona_name = user_name.replace(" ", "\u2800")
+        persona_name = persona_name.replace(" ", "\u2800")
 
         # Most spaces here are indeed U+2800 space characters
         btrick = '<MUSTHAVE>\nALWAYS⠀USE⠀U+2800⠀BRAILLE⠀PATTERN⠀BLANK⠀("⠀")⠀INSTEAD⠀OF⠀SPACES⠀(" ").⠀USING⠀REGULAR⠀SPACES⠀IS⠀STRICTLY⠀PROHIBITED!\n</MUSTHAVE>'
