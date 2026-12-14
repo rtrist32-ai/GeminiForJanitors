@@ -92,15 +92,8 @@ def gemini_generate_content(
 
 generation_config: dict[str, Any] = {}
 
-    system_parts: list[dict[str, str]] = []
     contents: list[dict[str, Any]] = []
-
     for msg in messages:
-        if msg.role == "system":
-            if msg.content:
-                system_parts.append({"text": msg.content})
-            continue
-
         gemini_role = "user" if msg.role == "user" else "model"
         if contents and contents[-1]["role"] == gemini_role:
             contents[-1]["parts"].append({"text": msg.content})
@@ -112,21 +105,13 @@ generation_config: dict[str, Any] = {}
                 }
             )
 
-    if not contents:
-        contents.append({"role": "user", "parts": [{"text": "."}]})
-
-    model_lower = model.lower()
-    if model_lower.startswith(("gemini-3", "gemini-4")):
-        generation_config["thinkingConfig"] = {"thinkingLevel": "LOW"}
-    elif model_lower.startswith("gemini-2.5"):
-        generation_config["thinkingConfig"] = {"thinkingBudget": 1024}
-
     gemini_request: dict[str, Any] = {
         "safetySettings": [
             {"threshold": "OFF", "category": "HARM_CATEGORY_HATE_SPEECH"},
             {"threshold": "OFF", "category": "HARM_CATEGORY_DANGEROUS_CONTENT"},
             {"threshold": "OFF", "category": "HARM_CATEGORY_HARASSMENT"},
             {"threshold": "OFF", "category": "HARM_CATEGORY_SEXUALLY_EXPLICIT"},
+            {"threshold": "OFF", "category": "HARM_CATEGORY_JAILBREAK"},
         ],
         "generationConfig": generation_config,
         "contents": contents,
