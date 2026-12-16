@@ -1,3 +1,8 @@
+import json
+from hashlib import sha256
+
+from .storage import get_redis_client
+
 import re
 from random import randint
 from typing import Any, cast
@@ -43,6 +48,97 @@ PROVIDER_FUNCS = {
     "z_ai": z_ai_generate_content,
 }
 
+_LOCAL_RESWIPE_CACHE: dict[str, list[str]] = {}
+_LOCAL_RESWIPE_LAST: dict[str, str] = {}
+_RESWIPE_TTL_SECONDS = 6 * 60 * 60  # 6 hours
+_RESWIPE_MAX_DRAFTS = 4
+
+
+def _compute_turn_hash(user_xuid: XUID, messages: list[JaiMessage]) -> str:
+    payload = json.dumps(
+        [{"role": m.role, "content": m.content} for m in messages],
+        ensure_ascii=False,
+    )
+    return sha256(f"{user_xuid!r}:{payload}".encode("utf-8")).hexdigest()[:24]
+
+
+def _extract_reswipe_excerpt(text: str) -> str:
+    cleaned = re.sub(
+        r"<(?:think|thought)>[\s\S]*?</(?:think|thought)>",
+        "",
+        text,
+        flags=re.IGNORECASE,
+    ).strip()
+    if not cleaned:
+        return ""
+
+    if cleaned.startswith("==="):
+        lines = [
+            line.strip()[:140]
+            for line in cleaned.splitlines()
+            if line.strip().startswith("**")
+        ]
+        if lines:
+            return "\n".join(lines[:10])
+
+    words = cleaned.split()
+    excerpt = " ".join(words[:180])
+    if len(words) > 180:
+        excerpt += " ..."
+    return excerpt
+
+
+def _reswipe_load(user_xuid: XUID, turn_hash: str) -> list[str]:
+    key = f":reswipe:{user_xuid!r}:{turn_hash}"
+    if client := get_redis_client():
+        raw = client.get(key)
+        if isinstance(raw, bytes):
+            try:
+                data = json.loads(raw.decode("utf-8"))
+                return data if isinstance(data, list) else []
+            except json.JSONDecodeError:
+                return []
+        return []
+    return list(_LOCAL_RESWIPE_CACHE.get(key, []))
+
+
+def _reswipe_save(user_xuid: XUID, turn_hash: str, raw_text: str) -> None:
+    excerpt = _extract_reswipe_excerpt(raw_text)
+    if not excerpt:
+        return
+
+    key = f":reswipe:{user_xuid!r}:{turn_hash}"
+    last_key = f":reswipe_last:{user_xuid!r}"
+
+    drafts = _reswipe_load(user_xuid, turn_hash)
+    if excerpt not in drafts:
+        drafts.append(excerpt)
+        if len(drafts) > _RESWIPE_MAX_DRAFTS:
+            drafts = drafts[-_RESWIPE_MAX_DRAFTS:]
+
+    if client := get_redis_client():
+        client.set(key, json.dumps(drafts, ensure_ascii=False), ex=_RESWIPE_TTL_SECONDS)
+        client.set(last_key, turn_hash, ex=_RESWIPE_TTL_SECONDS)
+    else:
+        _LOCAL_RESWIPE_CACHE[key] = drafts
+        _LOCAL_RESWIPE_LAST[last_key] = turn_hash
+
+
+def _reswipe_clear(user_xuid: XUID, turn_hash: str) -> None:
+    key = f":reswipe:{user_xuid!r}:{turn_hash}"
+    last_key = f":reswipe_last:{user_xuid!r}"
+
+    if client := get_redis_client():
+        last_hash = client.get(last_key)
+        client.delete(key)
+        if isinstance(last_hash, bytes):
+            client.delete(f":reswipe:{user_xuid!r}:{last_hash.decode('utf-8')}")
+        client.delete(last_key)
+    else:
+        _LOCAL_RESWIPE_CACHE.pop(key, None)
+        if last_hash := _LOCAL_RESWIPE_LAST.pop(last_key, None):
+            _LOCAL_RESWIPE_CACHE.pop(f":reswipe:{user_xuid!r}:{last_hash}", None)
+            
 
 def _resolve_provider(api_key: str) -> tuple[str | None, str]:
     """Resolves which provider an API key belongs to.
@@ -260,6 +356,23 @@ def handle_chat_message(
         response.add_proxy_message(
             f"\n***\n\nRemove the command(s) {command_exit_list_str} to continue.",
         )
+        return response
+
+    is_ooc_turn = last_user_message.content.lstrip().lower().startswith(
+        ("(ooc:", "ooc:")
+    )
+    effective_reswipe = (
+        user.use_reswipe
+        if jai_req.use_reswipe is None
+        else jai_req.use_reswipe
+    )
+    reswipe_turn_hash = _compute_turn_hash(user.xuid, jai_req.messages)
+
+    if jai_req.clear_reswipe:
+        _reswipe_clear(user.xuid, reswipe_turn_hash)
+        xlog(user, "Cleared ReSwipe cache for current/last turn")
+
+    if jai_req.reswipe_cmd_used and not last_user_message.content.strip():
         return response
 
     if jai_req.use_nobot or user.use_nobot:
