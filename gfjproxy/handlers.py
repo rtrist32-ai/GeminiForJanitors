@@ -1,9 +1,6 @@
 import json
-from hashlib import sha256
-
-from .storage import get_redis_client
-
 import re
+from hashlib import sha256
 from random import randint
 from typing import Any, cast
 
@@ -21,6 +18,7 @@ from .providers.openrouter import openrouter_generate_content
 from .providers.proxy import proxy_generate_content
 from .providers.z_ai import z_ai_generate_content
 from .statistics import track_stats
+from .storage import get_redis_client
 from .utils import ResponseHelper
 from .xuiduser import XUID, UserSettings
 
@@ -47,6 +45,8 @@ PROVIDER_FUNCS = {
     "proxy": proxy_generate_content,
     "z_ai": z_ai_generate_content,
 }
+
+################################################################################
 
 _LOCAL_RESWIPE_CACHE: dict[str, list[str]] = {}
 _LOCAL_RESWIPE_LAST: dict[str, str] = {}
@@ -138,7 +138,10 @@ def _reswipe_clear(user_xuid: XUID, turn_hash: str) -> None:
         _LOCAL_RESWIPE_CACHE.pop(key, None)
         if last_hash := _LOCAL_RESWIPE_LAST.pop(last_key, None):
             _LOCAL_RESWIPE_CACHE.pop(f":reswipe:{user_xuid!r}:{last_hash}", None)
-            
+
+
+################################################################################
+
 
 def _resolve_provider(api_key: str) -> tuple[str | None, str]:
     """Resolves which provider an API key belongs to.
@@ -181,7 +184,6 @@ def _handle_request(
                 "- If the key is for Nvidia NIM, add `nvidia/` at the start of it.\n"
                 "- If the key is for Z.AI, add `z_ai/` at the start of it.\n"
                 "- If the key is for OpenRouter, add `openrouter/` at the start of it.\n"
-                # No mention of Gemini CLI since support is WIP and its API key always resolve
             ),
             metadata=JaiResultMetadata(api_key_valid=False),
         )
@@ -401,13 +403,13 @@ def handle_chat_message(
             "</system>",
         )
 
-used_think = False
-  if jai_req.use_preset:
-      xlog(user, "Adding preset to chat")
-      jai_req.append_message("assistant", jai_req.use_preset)
-  used_prefill = False
-  used_ooctrick = False
-  used_btrick = False
+    used_think = False
+    if jai_req.use_preset:
+        xlog(user, "Adding preset to chat")
+        jai_req.append_message("assistant", jai_req.use_preset)
+    used_prefill = False
+    used_ooctrick = False
+    used_btrick = False
 
     if (
         rtype == "message"
@@ -415,7 +417,10 @@ used_think = False
         and effective_reswipe
         and (rejected_drafts := _reswipe_load(user.xuid, reswipe_turn_hash))
     ):
-        xlog(user, f"Applying ReSwipe divergence ({len(rejected_drafts)} rejected draft(s))")
+        xlog(
+            user,
+            f"Applying ReSwipe divergence ({len(rejected_drafts)} rejected draft(s))",
+        )
         excerpts_block = "\n\n".join(
             f"[Rejected Draft #{i + 1}]\n{item}"
             for i, item in enumerate(rejected_drafts)
