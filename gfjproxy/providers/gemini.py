@@ -90,10 +90,15 @@ def gemini_generate_content(
     User paramater is only used for logging. Generation settings must all be passed inside the
     settings parameter."""
 
-generation_config: dict[str, Any] = {}
-
+    generation_config: dict[str, Any] = {}
+    system_parts: list[dict[str, str]] = []
     contents: list[dict[str, Any]] = []
+
     for msg in messages:
+        if msg.role == "system":
+            system_parts.append({"text": msg.content})
+            continue
+
         gemini_role = "user" if msg.role == "user" else "model"
         if contents and contents[-1]["role"] == gemini_role:
             contents[-1]["parts"].append({"text": msg.content})
