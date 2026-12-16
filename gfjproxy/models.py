@@ -19,7 +19,7 @@ class JaiMessage:
     content: str = "."
     role: str = "user"
 
-@staticmethod
+    @staticmethod
     def parse(data: dict | str):
         if isinstance(data, str):
             data = loads(data)
