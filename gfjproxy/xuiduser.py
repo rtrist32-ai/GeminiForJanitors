@@ -404,6 +404,14 @@ class UserSettings:
     def use_think(self, value):
         self._data["use_think"] = bool(value)
 
+    @property
+    def use_reswipe(self) -> bool:
+        return bool(self._data.get("use_reswipe", True))
+
+    @use_reswipe.setter
+    def use_reswipe(self, value):
+        self._data["use_reswipe"] = bool(value)
+
     #########################
 
     @property
