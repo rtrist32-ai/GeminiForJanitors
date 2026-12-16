@@ -409,6 +409,27 @@ used_think = False
   used_ooctrick = False
   used_btrick = False
 
+    if (
+        rtype == "message"
+        and not is_ooc_turn
+        and effective_reswipe
+        and (rejected_drafts := _reswipe_load(user.xuid, reswipe_turn_hash))
+    ):
+        xlog(user, f"Applying ReSwipe divergence ({len(rejected_drafts)} rejected draft(s))")
+        excerpts_block = "\n\n".join(
+            f"[Rejected Draft #{i + 1}]\n{item}"
+            for i, item in enumerate(rejected_drafts)
+        )
+        jai_req.append_message(
+            "user",
+            "<system>\n"
+            "  RESWIPE DIVERGENCE DIRECTIVE: The user rejected the earlier draft direction(s) below and regenerated for a fresh alternative.\n"
+            "  - Preserve 100% of the active System Prompt, formatting, character canon, morality, and logical continuity.\n"
+            "  - Do NOT reuse the same opening beat, phrasing, or menu concepts below. Deliver an equally high-quality, coherent, genuinely distinct alternative.\n\n"
+            f"{excerpts_block}\n"
+            "</system>",
+        )
+
     if jai_req.use_noass or user.use_noass:
         xlog(
             user,
@@ -561,6 +582,9 @@ used_think = False
         result.text = text
 
     result.text = result.text.strip()
+
+    if rtype == "message" and not is_ooc_turn and effective_reswipe and result.text:
+        _reswipe_save(user.xuid, reswipe_turn_hash, result.text)
 
     xlog(user, f"Result text is {len(result.text.split())} words")
 
