@@ -502,6 +502,9 @@ Preset commands need to be called every time you want to use them.
 - `//think_text keep|remove`
   Configures the proxy to either include the model's thinking in the response or remove it entirely.
 
+- `//reswipe on|off|this|skip|clear|status`
+  Remembers rejected openings/menus per turn in Redis so swipes diverge without losing quality. See `//help reswipe`.
+
 - `//nobot on|off|this`
   Removes the bot's description from the chat, in case it contains ToS-breaking content. *Note:* use this only as a last resort. This will negatively impact your chat.
 
