@@ -306,6 +306,44 @@ def think_text(args, user, jai_req, response):
         )
     )
 
+@command(argspec=r"off|on|this|skip|clear|status|help")
+def reswipe(args, user, jai_req, response):
+    jai_req.reswipe_cmd_used = True
+
+    if args in ("status", "help"):
+        response.add_proxy_message(
+            f"[ReSwipe recognized] Status: {'ON' if user.use_reswipe else 'OFF'}",
+            HELP_RESWIPE,
+        )
+        raise CommandExit()
+
+    if args == "clear":
+        jai_req.clear_reswipe = True
+        if not jai_req.quiet_commands:
+            response.add_proxy_message(
+                "[ReSwipe recognized] Cleared saved rejected swipes for this/last turn."
+            )
+        return response
+
+    if args == "skip":
+        jai_req.use_reswipe = False
+        msg = "[ReSwipe recognized] Skipped for this message only (stays ON overall)."
+    elif args == "this":
+        jai_req.use_reswipe = True
+        msg = "[ReSwipe recognized] Enabled for this message only."
+    elif args == "on":
+        jai_req.use_reswipe = True
+        user.use_reswipe = True
+        msg = "[ReSwipe recognized] ReSwipe is now ON (auto-remembers rejected openings per turn)."
+    else:  # "off"
+        jai_req.use_reswipe = False
+        user.use_reswipe = False
+        msg = "[ReSwipe recognized] ReSwipe is now OFF."
+
+    if jai_req.quiet_commands:
+        return response
+    return response.add_proxy_message(msg)
+
 
 ################################################################################
 
