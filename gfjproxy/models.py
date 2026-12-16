@@ -77,6 +77,9 @@ class JaiRequest:
     use_preset: str | None = None
     use_search: bool = False
     use_think: bool = False
+    use_reswipe: bool | None = None
+    reswipe_cmd_used: bool = False
+    clear_reswipe: bool = False
 
     advsettings: dict[str, bool] = field(default_factory=dict)
 
