@@ -713,6 +713,18 @@ To use any Z.AI model, you must add `z_ai/` at the start.
 You must add `z_ai/` at the start of any Z.AI API key.
 """
 
+HELP_RESWIPE = """***
+# **ReSwipe (`//reswipe`)**
+
+Remembers the opening (~180 words) or `-menu` titles of rejected swipes for the current turn in Redis, guiding Gemini to take a fresh, equally coherent route when you regenerate.
+
+- `//reswipe status` (or `//help reswipe`): Confirms the command is active, shows current ON/OFF state, and lists all options without calling the AI.
+- `//reswipe on`: Turns ReSwipe ON persistently across chats (enabled by default).
+- `//reswipe off`: Turns ReSwipe OFF persistently until you turn it back on.
+- `//reswipe this`: Forces ReSwipe ON for this single message only.
+- `//reswipe skip`: Ignores ReSwipe for this single message only while leaving it ON overall.
+- `//reswipe clear`: Erases the saved rejected swipes for the current/last turn so earlier ideas can appear again.
+"""
 
 HELP = {
     "advsettings": HELP_ADVSETTINGS,
@@ -720,6 +732,17 @@ HELP = {
     "dice": HELP_DICE,
     "multikey": HELP_MULTIKEY,
     "providers": HELP_PROVIDERS,
+    "reswipe": HELP_RESWIPE,
+}
+
+
+HELP = {
+    "advsettings": HELP_ADVSETTINGS,
+    "commands": HELP_COMMANDS,
+    "dice": HELP_DICE,
+    "multikey": HELP_MULTIKEY,
+    "providers": HELP_PROVIDERS,
+    "reswipe": HELP_RESWIPE,
 }
 
 
