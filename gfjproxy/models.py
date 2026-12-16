@@ -19,7 +19,7 @@ class JaiMessage:
     content: str = "."
     role: str = "user"
 
-    @staticmethod
+@staticmethod
     def parse(data: dict | str):
         if isinstance(data, str):
             data = loads(data)
@@ -31,7 +31,7 @@ class JaiMessage:
         if role := data.get("role"):
             jai_msg.role = role
 
-if content := data.get("content"):
+        if content := data.get("content"):
             if role == "user":
                 jai_msg.commands, jai_msg.content = parse_message(content)
             elif role == "system":
