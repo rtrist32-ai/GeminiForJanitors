@@ -1,7 +1,7 @@
 import json
 import re
 from hashlib import sha256
-from random import randint
+from random import choice, randint
 from typing import Any, cast
 
 from ._globals import BANNER, BANNER_VERSION
@@ -47,6 +47,10 @@ PROVIDER_FUNCS = {
 }
 
 ################################################################################
+
+_MENU_AUTO_REGEX = re.compile(
+    r"(?i)-menu\s+(char|story|activity|tension|npc|plot|jump)(?:\s+(nsfw))?\s+auto\b"
+)
 
 _LOCAL_RESWIPE_CACHE: dict[str, list[str]] = {}
 _LOCAL_RESWIPE_LAST: dict[str, str] = {}
@@ -410,6 +414,41 @@ def handle_chat_message(
     used_prefill = False
     used_ooctrick = False
     used_btrick = False
+
+    auto_menu_match = (
+        _MENU_AUTO_REGEX.search(last_user_message.content)
+        if rtype == "message" and not is_ooc_turn
+        else None
+    )
+    if auto_menu_match:
+        menu_kind = auto_menu_match.group(1).lower()
+        menu_nsfw = bool(auto_menu_match.group(2))
+        full_menu_cmd = f"-menu {menu_kind}{' nsfw' if menu_nsfw else ''}"
+        picked_letter = choice("ABCDEFGHIJ")
+        xlog(user, f"Menu Auto-Pick: {full_menu_cmd} -> Option {picked_letter}")
+
+        stripped = _MENU_AUTO_REGEX.sub("", last_user_message.content).strip()
+        last_user_message.content = (
+            stripped
+            if stripped
+            else "[Continue the scene seamlessly using the auto-picked menu beat below.]"
+        )
+
+        extra_note = (
+            " For activity menus, briefly kickstart the picked {{user}} initiative per <menu_resolution_handling> #5, then pivot straight into {{char}}'s raw reaction."
+            if menu_kind == "activity"
+            else ""
+        )
+
+        jai_req.append_message(
+            "user",
+            "<system>\n"
+            f"  SILENT MENU AUTO-PICK ({full_menu_cmd} -> OPTION {picked_letter}):\n"
+            f"  - In internal reasoning ONLY, map 10 distinct options (A-J) for `{full_menu_cmd}` obeying `<slot_diversity_architecture>` so each letter keeps its assigned category/intensity/cast-spread.\n"
+            "  - Do NOT output `===`, headers, or the option list. Exit Menu-Only Mode.\n"
+            f"  - Execute **Option {picked_letter}** directly inside standard 4-paragraph binary prose (`*narration*` and `\"dialogue\"`, zero `**`).{extra_note}\n"
+            "</system>",
+        )
 
     if (
         rtype == "message"
