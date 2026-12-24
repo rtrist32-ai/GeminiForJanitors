@@ -140,6 +140,7 @@ def aboutme(args, user, jai_req, response):
         f"\u200b- //search {'on' if user.use_search else 'off'}",
         f"\u200b- //think {'on' if user.use_think else 'off'}",
         f"\u200b- //think_text {user.think_text}",
+        f"\u200b- //think_level {user.think_level}",
         f"\u200b- //reswipe {'on' if user.use_reswipe else 'off'}",
         *(
             f"\u200b- //advset_{setting} {'on' if user.advsettings.get(setting) else 'off'}"
@@ -305,6 +306,30 @@ def think_text(args, user, jai_req, response):
             else ""
         )
     )
+
+
+@command(argspec=r"default|minimal|low|medium|high|xhigh|status|help")
+def think_level(args, user, jai_req, response):
+    if args in ("status", "help"):
+        response.add_proxy_message(
+            f"[ThinkingLevel] Current setting: `{user.think_level}`.\n"
+            "- `default`: Omit field (model default).\n"
+            "- `minimal`: Fastest (Flash models only; returns 400 on Hydrogen/Helium/Pro).\n"
+            "- `low` / `medium` / `high`: Thinking depth (Hydrogen/Helium/3.x+).\n"
+            "- `xhigh`: Maximum depth (only on models that support it)."
+        )
+        raise CommandExit()
+
+    user.think_level = args
+    if jai_req.quiet_commands:
+        return response
+    note = (
+        " (Note: `minimal` returns 400 on Hydrogen/Helium/Pro; use `low` if it errors.)"
+        if args == "minimal"
+        else ""
+    )
+    return response.add_proxy_message(f"[ThinkingLevel] Set to `{args}`.{note}")
+
 
 @command(argspec=r"off|on|this|skip|clear|status|help")
 def reswipe(args, user, jai_req, response):
@@ -472,7 +497,7 @@ Preset commands need to be called every time you want to use them.
 - `//banner`
   Shows you the banner, regardless of whether you have seen it before or if you use the `/quiet/` URL.
 
-- `//help advsettings|commands|dice|multikey|providers`
+- `//help advsettings|commands|dice|multikey|providers|reswipe`
   Shows you info about specific topics or proxy features.
 
 - `//fixturns on|off|this`
@@ -501,6 +526,9 @@ Preset commands need to be called every time you want to use them.
 
 - `//think_text keep|remove`
   Configures the proxy to either include the model's thinking in the response or remove it entirely.
+
+- `//think_level default|minimal|low|medium|high|xhigh|status`
+  Sets Gemini `thinkingConfig.thinkingLevel` persistently in Redis (separate from `//think`).
 
 - `//reswipe on|off|this|skip|clear|status`
   Remembers rejected openings/menus per turn in Redis so swipes diverge without losing quality. See `//help reswipe`.
@@ -713,6 +741,7 @@ To use any Z.AI model, you must add `z_ai/` at the start.
 You must add `z_ai/` at the start of any Z.AI API key.
 """
 
+
 HELP_RESWIPE = """***
 # **ReSwipe (`//reswipe`)**
 
@@ -725,15 +754,6 @@ Remembers the opening (~180 words) or `-menu` titles of rejected swipes for the 
 - `//reswipe skip`: Ignores ReSwipe for this single message only while leaving it ON overall.
 - `//reswipe clear`: Erases the saved rejected swipes for the current/last turn so earlier ideas can appear again.
 """
-
-HELP = {
-    "advsettings": HELP_ADVSETTINGS,
-    "commands": HELP_COMMANDS,
-    "dice": HELP_DICE,
-    "multikey": HELP_MULTIKEY,
-    "providers": HELP_PROVIDERS,
-    "reswipe": HELP_RESWIPE,
-}
 
 
 HELP = {
@@ -753,7 +773,7 @@ def help(args, user, jai_req, response):
             args,
             (
                 f"There is no help topic `{args}`.\n"
-                + "Available topics are: `commands`, `dice`, `multikey`, `providers`."
+                + "Available topics are: `commands`, `dice`, `multikey`, `providers`, `reswipe`."
             ),
         )
     )
