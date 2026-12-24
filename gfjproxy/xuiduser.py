@@ -430,6 +430,14 @@ class UserSettings:
     def think_text(self, value):
         self._data["think_text"] = str(value)
 
+    @property
+    def think_level(self) -> str:
+        return str(self._data.get("think_level", "default"))
+
+    @think_level.setter
+    def think_level(self, value):
+        self._data["think_level"] = str(value).lower()
+
     #########################
 
     @property
