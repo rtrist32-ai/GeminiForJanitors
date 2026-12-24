@@ -521,6 +521,10 @@ def handle_chat_message(
 
             settings[setting] = value
 
+    if user.think_level and user.think_level != "default":
+        xlog(user, f"Setting Gemini thinkingLevel to {user.think_level.upper()!r}")
+        settings["thinking_level"] = user.think_level
+
     if jai_req.use_search or user.use_search:
         xlog(
             user,
