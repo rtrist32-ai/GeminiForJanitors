@@ -140,6 +140,10 @@ def gemini_generate_content(
             generation_config["presencePenalty"] = value
         elif key == "search" and value:
             gemini_request["tools"] = [{"googleSearch": {}}]
+        elif key == "thinking_level" and value and value != "default":
+            generation_config["thinkingConfig"] = {
+                "thinkingLevel": str(value).upper()
+            }
 
     try:
         response = http_client.post(
@@ -199,6 +203,9 @@ def gemini_generate_content(
                 elif "ending with a model turn" in error_message:
                     stats_key += ".turns"
                     extras = "Disable your prefills or use `//fixturns on`."
+                elif "thinking" in error_message.lower():
+                    stats_key += ".thinking"
+                    extras = "This model rejected that thinkingLevel (e.g. `minimal` isn't supported on Hydrogen/Helium/Pro). Try `//think_level low`, `medium`, or `default`."
             elif error_status == "PERMISSION_DENIED":
                 stats_key += ".denied"
                 for detail in error_details:
